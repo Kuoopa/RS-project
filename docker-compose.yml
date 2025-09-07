@@ -1,0 +1,23 @@
+services:
+  jiugge:
+    image: jiugge-rs:env-mirror
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      LLAMA_PATH: /models/llama
+      SIGLIP_PATH: /models/siglip
+      MODEL_DIR: /models/mm
+      IMAGE_PATH: /app/sample.jpg
+      PYTHONPATH: /app
+    volumes:
+      - ./project:/app:ro
+      - ./models/llama:/models/llama:ro
+      - ./models/siglip:/models/siglip:ro
+      - ./mm:/models/mm:ro
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - capabilities: [gpu]
+    command: python /app/infer_satellite_image_single.py

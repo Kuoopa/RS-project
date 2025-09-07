@@ -1,0 +1,12 @@
+# 保留兼容的依赖
+transformers==4.52.4
+accelerate==1.7.0
+peft==0.17.0
+bitsandbytes==0.46.1
+tokenizers==0.21.1
+safetensors==0.5.3
+sentencepiece==0.2.0
+huggingface-hub==0.32.4
+
+# 修正为 Python 3.10 可用的 numpy 版本
+numpy==2.2.6

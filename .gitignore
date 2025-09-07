@@ -1,0 +1,13 @@
+# large / binary artifacts
+*.tar
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.zip
+# caches / IDE
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store

@@ -1,0 +1,40 @@
+    # Dockerfile.patched —— 构建时自动修 requirements.txt
+ARG BASE_IMAGE=pytorch/pytorch:2.3.1-cuda12.1-cudnn8-runtime
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC
+
+# 装常用依赖并确保 sed 可用
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git build-essential libgl1 libglib2.0-0 ca-certificates sed \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# 复制原始 requirements
+COPY requirements.txt /tmp/requirements.txt
+
+# 🔧 构建期热修：
+# 1) 删除强行指定的 torch/torchvision/torchaudio（基镜像已带 torch 2.3.1 + cu121）
+# 2) 移除任何把索引指到 cu126 的行（-f/--extra-index-url/--index-url）
+# 3) 把 numpy 固定为与 Python 3.10 兼容的 2.2.6
+# 4) 安装依赖
+RUN set -eux; \
+    sed -i '/^[[:space:]]*torch\(\|vision\|audio\)==/d' /tmp/requirements.txt; \
+    sed -i '/download\.pytorch\.org\/whl\/cu126/d' /tmp/requirements.txt || true; \
+    sed -i '/^--extra-index-url .*pytorch\.org\/whl\/cu126/d' /tmp/requirements.txt || true; \
+    sed -i '/^--index-url .*pytorch\.org\/whl\/cu126/d' /tmp/requirements.txt || true; \
+    if grep -qE '^[[:space:]]*numpy==.*' /tmp/requirements.txt; then \
+      sed -i 's/^[[:space:]]*numpy==.*/numpy==2.2.6/' /tmp/requirements.txt; \
+    else \
+      echo 'numpy==2.2.6' >> /tmp/requirements.txt; \
+    fi; \
+    python -m pip install -U pip; \
+    pip install --no-cache-dir -r /tmp/requirements.txt; \
+    rm -rf /root/.cache/pip
+
+# 可选：后续再 COPY 源码
+# COPY . /app
+
+# 简单自检
+CMD ["python", "-c", "import sys, torch, numpy; print(sys.version); print('torch', torch.__version__); print('numpy', numpy.__version__)"]
